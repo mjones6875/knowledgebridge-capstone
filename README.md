@@ -75,6 +75,9 @@ first and drop `--build` from the commands below. To run a specific release, set
 | API docs (Swagger) | http://localhost:8080/swagger-ui/index.html |
 | gBrain | http://localhost:7333 |
 
+For the full step-by-step run with checks, see the
+[demo checklist](docs/operations/demo-checklist.md).
+
 To use a gBrain running natively on your own machine instead (the PGLite setup), set
 `GBRAIN_BASE_URL=http://host.docker.internal:8787` in `.env`.
 
