@@ -37,6 +37,12 @@ updates:
     schedule:
       interval: weekly
     open-pull-requests-limit: 2
+    ignore:
+      # The backend targets Java 21, so skip images built on newer Java versions.
+      - dependency-name: eclipse-temurin
+        update-types: ['version-update:semver-major']
+      - dependency-name: maven
+        versions: ['>=3.9-eclipse-temurin-22']
 
   - package-ecosystem: github-actions
     directory: /
