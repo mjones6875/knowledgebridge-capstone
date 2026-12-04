@@ -15,6 +15,8 @@ git clone https://github.com/mjones6875/knowledgebridge-capstone.git
 cd knowledgebridge-capstone
 ```
 
+To understand how the code fits together, read [docs/architecture](docs/architecture/README.md).
+
 Then follow **Running with Docker** in the [README](README.md). It covers the `.env` file,
 creating the gBrain access token, and starting the frontend.
 

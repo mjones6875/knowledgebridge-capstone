@@ -14,7 +14,8 @@ questions with source citations while clearly acknowledging when it lacks suffic
 
 This is a proof-of-concept application, not a production enterprise system.
 
-New to the project? Start with [ONBOARDING.md](ONBOARDING.md).
+New to the project? Start with [ONBOARDING.md](ONBOARDING.md). For how the code works, with
+diagrams, see [docs/architecture](docs/architecture/README.md).
 
 ## Tech Stack
 
