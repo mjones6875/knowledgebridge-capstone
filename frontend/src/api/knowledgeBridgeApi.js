@@ -271,3 +271,17 @@ export async function deletePage(slug) {
     return { status: "soft_deleted", slug, message: text };
   }
 }
+
+export async function analyzeMeeting({ meetingSlug, projectKey }) {
+  const response = await fetch(
+    `${API_BASE_URL}/api/gbrain/media/analyze-meeting`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ meetingSlug, projectKey })
+    }
+  );
+  return parseResponse(response);
+}
