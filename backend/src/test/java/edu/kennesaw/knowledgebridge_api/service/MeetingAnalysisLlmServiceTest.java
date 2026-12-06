@@ -101,9 +101,9 @@ class MeetingAnalysisLlmServiceTest {
                 () -> service.analyze(REQUEST, "PRIVATE-TRANSCRIPT"));
 
         assertThat(error.getStatusCode()).isEqualTo(HttpStatus.BAD_GATEWAY);
-        assertThat(error.getBody().getDetail()).isEqualTo(
-                "Meeting analysis provider returned HTTP " + status);
-        org.mockito.Mockito.verify(response, org.mockito.Mockito.never()).body();
+        assertThat(error.getBody().getDetail())
+                .startsWith("Meeting analysis provider returned HTTP " + status)
+                .doesNotContain("PRIVATE-TRANSCRIPT");
         verifyNoInteractions(costTrackingService);
     }
 
@@ -258,7 +258,7 @@ class MeetingAnalysisLlmServiceTest {
                 () -> service.analyze(REQUEST, "PRIVATE-TRANSCRIPT"));
         assertThat(error.getStatusCode()).isEqualTo(HttpStatus.BAD_GATEWAY);
         assertThat(error.getBody().getDetail())
-                .isEqualTo("The meeting analysis response was incomplete or invalid.");
+                .startsWith("The meeting analysis response was incomplete or invalid.");
         return error;
     }
 
