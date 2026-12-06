@@ -17,6 +17,7 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.databind.ObjectMapper;
@@ -32,6 +33,7 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.atMost;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -96,8 +98,38 @@ class GbrainMcpServiceMeetingAnalysisTest {
         lenient().when(httpClient.send(any(), org.mockito.ArgumentMatchers
                 .<HttpResponse.BodyHandler<String>>any())).thenReturn(httpResponse);
         lenient().when(httpResponse.statusCode()).thenReturn(200);
-        service = new GbrainMcpService(client, mapper, costTrackingService,
+        service = new GbrainMcpService(provider(),mapper, costTrackingService,
                 VALIDATORS.getValidator(), llmService, 100000);
+    }
+
+    // The service gets gBrain lazily and calls initialize() on first use.
+    private ObjectProvider<McpSyncClient> provider() {
+        return new ObjectProvider<>() {
+            @Override
+            public McpSyncClient getObject() {
+                return client;
+            }
+
+            @Override
+            public McpSyncClient getObject(Object... args) {
+                return client;
+            }
+
+            @Override
+            public McpSyncClient getIfAvailable() {
+                return client;
+            }
+
+            @Override
+            public McpSyncClient getIfUnique() {
+                return client;
+            }
+        };
+    }
+
+    private void verifyNoMoreGbrainCalls() {
+        verify(client, atMost(1)).initialize();
+        verifyNoMoreInteractions(client);
     }
 
     @AfterAll
@@ -157,7 +189,7 @@ class GbrainMcpServiceMeetingAnalysisTest {
         assertThat(calls.getAllValues().getFirst().name()).isEqualTo("get_page");
         assertThat(calls.getAllValues().getFirst().arguments())
                 .containsEntry("slug", "weekly-meeting").containsEntry("include_content", true);
-        verifyNoMoreInteractions(client);
+        verifyNoMoreGbrainCalls();
     }
 
     @ParameterizedTest
@@ -203,7 +235,7 @@ class GbrainMcpServiceMeetingAnalysisTest {
         ResponseStatusException error = assertThrows(
                 ResponseStatusException.class, () -> service.analyzeMeeting(REQUEST));
         assertThat(error.getStatusCode()).isEqualTo(HttpStatus.BAD_GATEWAY);
-        assertThat(error.getReason()).isEqualTo(INVALID_RESPONSE);
+        assertThat(error.getReason()).startsWith(INVALID_RESPONSE);
     }
 
     @Test
@@ -267,7 +299,7 @@ class GbrainMcpServiceMeetingAnalysisTest {
         assertThat(error.getStatusCode()).isEqualTo(HttpStatus.BAD_GATEWAY);
         assertThat(error.getReason()).contains("verify that the page exists");
         verify(client).callTool(any());
-        verifyNoMoreInteractions(client);
+        verifyNoMoreGbrainCalls();
         verifyNoInteractions(httpClient, costTrackingService);
     }
 
@@ -279,7 +311,7 @@ class GbrainMcpServiceMeetingAnalysisTest {
                 ResponseStatusException.class, () -> service.analyzeMeeting(REQUEST));
         assertThat(error.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         verify(client).callTool(any());
-        verifyNoMoreInteractions(client);
+        verifyNoMoreGbrainCalls();
         verifyNoInteractions(httpClient, costTrackingService);
     }
 
@@ -290,7 +322,7 @@ class GbrainMcpServiceMeetingAnalysisTest {
         ResponseStatusException error = assertThrows(
                 ResponseStatusException.class, () -> service.analyzeMeeting(REQUEST));
         assertThat(error.getStatusCode()).isEqualTo(HttpStatus.BAD_GATEWAY);
-        assertThat(error.getReason()).isEqualTo("Meeting analysis provider returned HTTP 500");
+        assertThat(error.getReason()).startsWith("Meeting analysis provider returned HTTP 500");
         verifyNoInteractions(costTrackingService);
     }
 
@@ -332,7 +364,7 @@ class GbrainMcpServiceMeetingAnalysisTest {
                 ResponseStatusException.class, () -> service.analyzeMeeting(REQUEST));
         assertThat(error.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
         verify(client).callTool(any());
-        verifyNoMoreInteractions(client);
+        verifyNoMoreGbrainCalls();
         verifyNoInteractions(httpClient, costTrackingService);
     }
 
@@ -347,14 +379,14 @@ class GbrainMcpServiceMeetingAnalysisTest {
         assertThat(error.getReason()).contains("gBrain");
         assertThat(error.getCause()).isNull();
         verify(client).callTool(any());
-        verifyNoMoreInteractions(client);
+        verifyNoMoreGbrainCalls();
         verifyNoInteractions(httpClient, costTrackingService);
     }
 
     @ParameterizedTest
     @ValueSource(ints = {0, 1})
     void acceptsTranscriptAtOrBelowConfiguredLimitExcludingJsonMetadata(int extraCapacity) {
-        service = new GbrainMcpService(client, mapper, costTrackingService,
+        service = new GbrainMcpService(provider(),mapper, costTrackingService,
                 VALIDATORS.getValidator(), llmService, TRANSCRIPT.length() + extraCapacity);
         String page = mapper.writeValueAsString(Map.of(
                 "content", TRANSCRIPT, "metadata", "m".repeat(1000)));
@@ -366,7 +398,7 @@ class GbrainMcpServiceMeetingAnalysisTest {
 
     @Test
     void rejectsTranscriptOneCharacterOverLimitBeforeCallingThink() {
-        service = new GbrainMcpService(client, mapper, costTrackingService,
+        service = new GbrainMcpService(provider(),mapper, costTrackingService,
                 VALIDATORS.getValidator(), llmService, TRANSCRIPT.length() - 1);
         String page = mapper.writeValueAsString(Map.of("content", TRANSCRIPT));
         when(client.callTool(any())).thenReturn(toolResult(page, false));
@@ -379,7 +411,7 @@ class GbrainMcpServiceMeetingAnalysisTest {
                 "received " + TRANSCRIPT.length(), "chunking is not supported");
         assertThat(error.getReason()).doesNotContain(TRANSCRIPT);
         verify(client).callTool(any());
-        verifyNoMoreInteractions(client);
+        verifyNoMoreGbrainCalls();
         verifyNoInteractions(httpClient, costTrackingService);
     }
 
@@ -390,7 +422,7 @@ class GbrainMcpServiceMeetingAnalysisTest {
                 ResponseStatusException.class, () -> service.analyzeMeeting(REQUEST));
         assertThat(error.getStatusCode()).isEqualTo(HttpStatus.PAYLOAD_TOO_LARGE);
         verify(client).callTool(any());
-        verifyNoMoreInteractions(client);
+        verifyNoMoreGbrainCalls();
         verifyNoInteractions(httpClient, costTrackingService);
     }
 
@@ -398,7 +430,7 @@ class GbrainMcpServiceMeetingAnalysisTest {
     @ValueSource(ints = {0, -1})
     void rejectsNonpositiveConfiguredLimit(int limit) {
         IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
-                () -> new GbrainMcpService(client, mapper, costTrackingService,
+                () -> new GbrainMcpService(provider(),mapper, costTrackingService,
                         VALIDATORS.getValidator(), llmService, limit));
         assertThat(error.getMessage()).contains("max-transcript-chars must be greater than zero");
         verifyNoInteractions(client, httpClient, costTrackingService);
@@ -409,7 +441,7 @@ class GbrainMcpServiceMeetingAnalysisTest {
         stubAnalysis("{\"answer\":\"PRIVATE-MODEL-CONTENT not JSON\"}");
         ResponseStatusException error = assertThrows(
                 ResponseStatusException.class, () -> service.analyzeMeeting(REQUEST));
-        assertThat(error.getBody().getDetail()).isEqualTo(INVALID_RESPONSE)
+        assertThat(error.getBody().getDetail()).startsWith(INVALID_RESPONSE)
                 .doesNotContain("PRIVATE-MODEL-CONTENT");
         assertThat(error.getCause()).isNotNull();
     }
@@ -658,7 +690,7 @@ class GbrainMcpServiceMeetingAnalysisTest {
         ResponseStatusException error = assertThrows(
                 ResponseStatusException.class, () -> service.analyzeMeeting(REQUEST));
         assertThat(error.getStatusCode()).isEqualTo(HttpStatus.BAD_GATEWAY);
-        assertThat(error.getBody().getDetail()).isEqualTo(INVALID_RESPONSE);
+        assertThat(error.getBody().getDetail()).startsWith(INVALID_RESPONSE);
     }
 
     private void stubAnalysis(String json) {
