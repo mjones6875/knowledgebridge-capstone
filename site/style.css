@@ -137,6 +137,9 @@ h3 { font-size: 1.1rem; color: var(--navy); margin-bottom: 0.5rem; }
 .doc span { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); background: var(--bg-alt); padding: 0.2rem 0.6rem; border-radius: 999px; }
 .doc.featured { background: var(--navy); color: #fff; border-color: var(--navy); }
 .doc.featured span { background: var(--gold); color: var(--navy); }
+.doc.pending { opacity: 0.6; cursor: default; }
+.doc.pending:hover { border-color: var(--line); box-shadow: none; }
+.doc.featured.pending:hover { border-color: var(--navy); }
 
 /* Footer */
 .footer { background: var(--navy); color: #9fb3c8; padding: 2rem 0; text-align: center; font-size: 0.9rem; }
