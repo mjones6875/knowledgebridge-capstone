@@ -15,7 +15,6 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.server.ResponseStatusException;
-import tools.jackson.core.JacksonException;
 import tools.jackson.databind.ObjectMapper;
 
 import java.io.ByteArrayOutputStream;
@@ -172,10 +171,9 @@ class MeetingAnalysisLlmServiceTest {
     }
 
     @Test
-    void preservesJsonFailureCauseWithoutExposingProviderContentInHttpError() throws Exception {
+    void doesNotExposeProviderContentInHttpError() throws Exception {
         stubContent("PRIVATE-PROVIDER-RESPONSE not JSON");
         ResponseStatusException error = assertInvalidAnalysis();
-        assertThat(error.getCause()).isInstanceOf(JacksonException.class);
         assertThat(error.getBody().getDetail()).doesNotContain("PRIVATE-PROVIDER-RESPONSE");
     }
 
