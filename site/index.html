@@ -34,10 +34,10 @@
           question, it says so instead of guessing.</p>
         <div class="cta">
           <a class="btn btn-primary" href="#video">Watch the demo</a>
-          <a class="btn btn-light" href="docs/FinalReport.pdf">Read the final report</a>
+          <a class="btn btn-light" href="#documents">Read the final report</a>
           <a class="btn btn-ghost" href="https://github.com/mjones6875/knowledgebridge-capstone">View the code</a>
         </div>
-        <p class="meta">Project IND-07 &middot; <span class="todo-color">COLOR</span> &middot; Industry project sponsored by Pravin Khandke</p>
+        <p class="meta">Project IND-07 &middot; Blue &middot; Industry project sponsored by Pravin Khandke</p>
       </div>
 
       <!-- Real answer from our November 29 test run -->
@@ -63,7 +63,7 @@
     <div class="wrap stats-grid">
       <div><b>5</b><span>services, one command to run</span></div>
       <div><b>168</b><span>automated backend tests</span></div>
-      <div><b>~30s</b><span>to download and start, no build</span></div>
+      <div><b>~30s</b><span>to download, no build needed</span></div>
       <div><b>&lt;1&cent;</b><span>per question in AI cost</span></div>
     </div>
   </section>
@@ -101,7 +101,7 @@
         <div class="card"><h3>Honest about gaps</h3><p>When documents don't cover a question, it says so and logs what's missing.</p></div>
         <div class="card"><h3>Audio and video</h3><p>Upload recordings. They're transcribed with timestamps and become searchable.</p></div>
         <div class="card"><h3>Meeting intelligence</h3><p>Turns a meeting transcript into a summary, decisions, action items, and requirement candidates.</p></div>
-        <div class="card"><h3>Jira integration</h3><p>Search Jira issues in plain language and get recommendations from meeting outcomes.</p></div>
+        <div class="card"><h3>Jira integration</h3><p>Search Jira issues in plain language. Meeting analysis also flags when Jira work is needed.</p></div>
         <div class="card"><h3>Cost dashboard</h3><p>Tracks tokens and estimated AI cost for every question and analysis.</p></div>
         <div class="card"><h3>Runs anywhere</h3><p>One Docker command starts the whole app on any machine, using prebuilt images.</p></div>
       </div>
@@ -134,7 +134,8 @@
           <g class="box"><rect x="500" y="240" width="120" height="60" rx="10"/><text x="560" y="268">Transcription</text><text x="560" y="287" class="sub">Python, Whisper</text></g>
           <g class="box db"><rect x="640" y="60" width="115" height="60" rx="10"/><text x="697" y="88">PostgreSQL</text><text x="697" y="107" class="sub">+ pgvector</text></g>
           <g class="box ext"><rect x="790" y="150" width="100" height="60" rx="10"/><text x="840" y="178">OpenRouter</text><text x="840" y="197" class="sub">AI models</text></g>
-          <g class="box ext"><rect x="320" y="260" width="140" height="50" rx="10"/><text x="390" y="290" class="sub">Atlassian Jira (MCP)</text></g>
+          <g class="box db"><rect x="320" y="262" width="140" height="56" rx="10"/><text x="390" y="287">App database</text><text x="390" y="305" class="sub">reserved</text></g>
+          <g class="box ext"><rect x="150" y="262" width="120" height="56" rx="10"/><text x="210" y="287">Atlassian Jira</text><text x="210" y="305" class="sub">MCP</text></g>
 
           <line x1="120" y1="180" x2="148" y2="180" marker-end="url(#arrow)"/>
           <line x1="270" y1="180" x2="318" y2="180" marker-end="url(#arrow)"/>
@@ -142,7 +143,8 @@
           <line x1="460" y1="195" x2="498" y2="255" marker-end="url(#arrow)"/>
           <line x1="620" y1="90" x2="638" y2="90" marker-end="url(#arrow)"/>
           <line x1="620" y1="112" x2="788" y2="172" marker-end="url(#arrow)"/>
-          <line x1="390" y1="210" x2="390" y2="258" marker-end="url(#arrow)" class="dashed"/>
+          <line x1="390" y1="210" x2="390" y2="260" marker-end="url(#arrow)" class="dashed"/>
+          <line x1="330" y1="210" x2="262" y2="260" marker-end="url(#arrow)"/>
           <text x="282" y="172" class="tag">REST</text>
           <text x="440" y="128" class="tag">MCP</text>
         </svg>
@@ -165,8 +167,8 @@
       <div class="two-col">
         <div>
           <h3>Automated testing on every change</h3>
-          <p>GitHub Actions runs on every push and pull request. Nothing reaches the main branch until
-            all three checks pass.</p>
+          <p>GitHub Actions runs three checks on every push and pull request, and changes are merged
+            once they pass.</p>
           <ul class="checks">
             <li><b>Backend:</b> builds the Java API and runs 168 tests</li>
             <li><b>Frontend:</b> production build of the React app</li>
@@ -229,15 +231,15 @@
           <p class="role">Team Lead &middot; Backend and AI Integration</p>
           <p>Led the team and built the Spring Boot API, the gBrain integration over MCP, audio and video
             ingestion, meeting intelligence, and the Jira integration.</p>
-          <div class="links"><a href="#">LinkedIn</a><a href="#">GitHub</a></div>
+          <!-- Add links when sent: <div class="links"><a href="">LinkedIn</a><a href="">GitHub</a></div> -->
         </article>
         <article class="person">
           <img src="img/mukhesh.jpg" alt="Mukhesh Raghava Katragadda" onerror="this.outerHTML='<div class=initials>MK</div>'">
           <h3>Mukhesh Raghava Katragadda</h3>
           <p class="role">Frontend &middot; Documentation &middot; Testing</p>
-          <p>Built the React interface for asking questions, adding knowledge, and tracking cost, and
-            worked on documentation and testing.</p>
-          <div class="links"><a href="#">LinkedIn</a><a href="#">GitHub</a></div>
+          <p>Built the React interface for asking questions and adding knowledge, and worked on
+            documentation and testing.</p>
+          <!-- Add links when sent: <div class="links"><a href="">LinkedIn</a><a href="">GitHub</a></div> -->
         </article>
         <article class="person">
           <img src="img/monika.jpg" alt="Monika Juttiga" onerror="this.outerHTML='<div class=initials>MJ</div>'">
@@ -245,7 +247,7 @@
           <p class="role">Frontend &middot; Documentation &middot; Testing</p>
           <p>Worked on the user interface and led the project documents, including the requirements and
             project plan, along with testing.</p>
-          <div class="links"><a href="#">LinkedIn</a><a href="#">GitHub</a></div>
+          <!-- Add links when sent: <div class="links"><a href="">LinkedIn</a><a href="">GitHub</a></div> -->
         </article>
         <article class="person">
           <img src="img/marlon.jpg" alt="Marlon Jones" onerror="this.outerHTML='<div class=initials>MJ</div>'">
@@ -253,7 +255,7 @@
           <p class="role">DevOps &middot; CI/CD &middot; Release Management</p>
           <p>Containerized the stack, built the CI/CD pipeline and image publishing, ran the cloud test
             environment, and kept releases and documentation on track.</p>
-          <div class="links"><a href="#">LinkedIn</a><a href="https://github.com/mjones6875">GitHub</a></div>
+          <div class="links"><a href="https://www.linkedin.com/in/marlon-jones-67763088/">LinkedIn</a><a href="https://github.com/mjones6875">GitHub</a></div>
         </article>
       </div>
       <p class="center small">Sponsor: Pravin Khandke &middot; Instructor: Arthur Choi</p>
@@ -266,12 +268,12 @@
       <p class="eyebrow dark center">Deliverables</p>
       <h2 class="center">Project documents</h2>
       <div class="docs">
-        <a class="doc featured" href="docs/FinalReport.pdf"><b>Final Report</b><span>PDF</span></a>
-        <a class="doc featured" href="#video"><b>Presentation Video</b><span>YouTube</span></a>
+        <div class="doc featured pending"><b>Final Report</b><span>Coming soon</span></div>
+        <div class="doc featured pending"><b>Presentation Video</b><span>Coming soon</span></div>
         <a class="doc featured" href="https://github.com/mjones6875/knowledgebridge-capstone"><b>Source Code</b><span>GitHub</span></a>
-        <a class="doc" href="docs/ProjectPlan.pdf"><b>Project Plan</b><span>PDF</span></a>
-        <a class="doc" href="docs/SRS.pdf"><b>Requirements (SRS)</b><span>PDF</span></a>
-        <a class="doc" href="docs/SDD.pdf"><b>Design (SDD)</b><span>PDF</span></a>
+        <div class="doc pending"><b>Project Plan</b><span>Coming soon</span></div>
+        <div class="doc pending"><b>Requirements (SRS)</b><span>Coming soon</span></div>
+        <div class="doc pending"><b>Design (SDD)</b><span>Coming soon</span></div>
         <a class="doc" href="https://github.com/mjones6875/knowledgebridge-capstone/blob/main/docs/architecture/README.md"><b>Architecture Guide</b><span>GitHub</span></a>
         <a class="doc" href="https://github.com/mjones6875/knowledgebridge-capstone/blob/main/docs/operations/demo-checklist.md"><b>Setup and Demo Guide</b><span>GitHub</span></a>
         <a class="doc" href="https://github.com/mjones6875/knowledgebridge-capstone/blob/main/docs/operations/release-guide.md"><b>Release Guide</b><span>GitHub</span></a>
@@ -281,7 +283,7 @@
 
   <footer class="footer">
     <div class="wrap">
-      <p><b>KnowledgeBridge</b> &middot; Project IND-07 &middot; AI 7993 Capstone, Fall 2026 &middot; Kennesaw State University</p>
+      <p><b>KnowledgeBridge</b> &middot; Project IND-07 Blue &middot; AI 7993 Capstone, Fall 2026 &middot; Kennesaw State University</p>
       <p><a href="https://github.com/mjones6875/knowledgebridge-capstone">github.com/mjones6875/knowledgebridge-capstone</a></p>
     </div>
   </footer>
