@@ -3,37 +3,247 @@ package edu.kennesaw.knowledgebridge_api.service;
 import edu.kennesaw.knowledgebridge_api.dto.*;
 import edu.kennesaw.knowledgebridge_api.exception.GbrainUnavailableException;
 import org.springframework.beans.factory.ObjectProvider;
-import org.springframework.web.multipart.MultipartFile;
-import tools.jackson.core.type.TypeReference;
-import tools.jackson.databind.ObjectMapper;
 import io.modelcontextprotocol.client.McpSyncClient;
 import io.modelcontextprotocol.spec.McpSchema;
+import jakarta.validation.Validator;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.DeserializationFeature;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 @Service
 public class GbrainMcpService {
 
+    private static final String INVALID_MEETING_RESPONSE =
+            "The meeting analysis response was incomplete or invalid.";
+
     private final ObjectProvider<McpSyncClient> clientProvider;
     private final ObjectMapper objectMapper;
     private final CostTrackingService costTrackingService;
+    private final Validator validator;
+    private final MeetingAnalysisLlmService meetingAnalysisLlmService;
+    private final int maxMeetingTranscriptChars;
 
     private volatile McpSyncClient initializedClient;
 
     public GbrainMcpService(
+            @Qualifier("gbrainMcpClient")
             ObjectProvider<McpSyncClient> clientProvider,
             ObjectMapper objectMapper,
-            CostTrackingService costTrackingService
+            CostTrackingService costTrackingService,
+            Validator validator,
+            MeetingAnalysisLlmService meetingAnalysisLlmService,
+            @Value("${knowledgebridge.meeting-analysis.max-transcript-chars:100000}")
+            int maxMeetingTranscriptChars
     ) {
+        if (maxMeetingTranscriptChars <= 0) {
+            throw new IllegalArgumentException(
+                    "knowledgebridge.meeting-analysis.max-transcript-chars "
+                            + "must be greater than zero"
+            );
+        }
+
         this.clientProvider = clientProvider;
         this.objectMapper = objectMapper;
         this.costTrackingService = costTrackingService;
+        this.validator = validator;
+        this.meetingAnalysisLlmService = meetingAnalysisLlmService;
+        this.maxMeetingTranscriptChars = maxMeetingTranscriptChars;
+    }
+
+    public MeetingAnalysisResponse analyzeMeeting(
+            MeetingAnalysisRequest request
+    ) {
+        if (request == null) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "Request body is required"
+            );
+        }
+
+        validateMeetingValue(
+                request,
+                HttpStatus.BAD_REQUEST,
+                "Invalid meeting analysis request"
+        );
+
+        McpSchema.CallToolResult page =
+                getPage(request.meetingSlug());
+
+        if (page == null || Boolean.TRUE.equals(page.isError())) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_GATEWAY,
+                    "Unable to retrieve meeting page '"
+                            + request.meetingSlug()
+                            + "' from gBrain; verify that the page exists "
+                            + "and gBrain is available"
+            );
+        }
+
+        String transcript = extractMeetingTranscript(page);
+
+        if (transcript.length() > maxMeetingTranscriptChars) {
+            throw new ResponseStatusException(
+                    HttpStatus.PAYLOAD_TOO_LARGE,
+                    "Meeting transcript exceeds the Phase 1 limit of "
+                            + maxMeetingTranscriptChars
+                            + " characters (received "
+                            + transcript.length()
+                            + "); chunking is not supported"
+            );
+        }
+
+        MeetingAnalysisResponse response = meetingAnalysisLlmService.analyze(request, transcript);
+        if (response == null || !validator.validate(response).isEmpty()
+                || !request.meetingSlug().equals(response.meetingSlug())
+                || !request.projectKey().equals(response.projectKey())) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, INVALID_MEETING_RESPONSE);
+        }
+
+        return new MeetingAnalysisResponse(
+                response.meetingSlug(),
+                response.projectKey(),
+                response.meetingSummary(),
+
+                response.decisions()
+                        .stream()
+                        .map(item ->
+                                new MeetingAnalysisResponse.Decision(
+                                        item.description(),
+                                        supportedMeetingValue(
+                                                item.sourceTimestamp(),
+                                                transcript
+                                        )
+                                )
+                        )
+                        .toList(),
+
+                response.actionItems()
+                        .stream()
+                        .map(item ->
+                                new MeetingAnalysisResponse.ActionItem(
+                                        item.description(),
+                                        supportedMeetingValue(
+                                                item.owner(),
+                                                transcript
+                                        ),
+                                        supportedMeetingValue(
+                                                item.dueDate(),
+                                                transcript
+                                        ),
+                                        supportedMeetingValue(
+                                                item.sourceTimestamp(),
+                                                transcript
+                                        )
+                                )
+                        )
+                        .toList(),
+
+                response.requirementCandidates()
+                        .stream()
+                        .map(item ->
+                                new MeetingAnalysisResponse.RequirementCandidate(
+                                        item.suggestedType(),
+                                        item.summary(),
+                                        item.description(),
+                                        item.acceptanceCriteria(),
+                                        supportedMeetingPriority(
+                                                item.priority(),
+                                                transcript
+                                        ),
+                                        item.confidence(),
+                                        item.missingInformation(),
+                                        supportedMeetingValue(
+                                                item.sourceTimestamp(),
+                                                transcript
+                                        )
+                                )
+                        )
+                        .toList(),
+
+                response.clarifyingQuestions(),
+                response.jiraRecommendation()
+        );
+    }
+
+    private String extractMeetingTranscript(McpSchema.CallToolResult page) {
+        if (page.content() == null || page.content().isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND,
+                    "The retrieved meeting page has no transcript content");
+        }
+        String text = extractText(page);
+        String trimmed = text.trim();
+        if (trimmed.startsWith("{") || trimmed.startsWith("[")
+                || trimmed.startsWith("\"") || trimmed.equals("null")) {
+            JsonNode root;
+            try {
+                root = objectMapper.reader()
+                        .with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
+                        .readTree(trimmed);
+            } catch (JacksonException exception) {
+                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                        "gBrain returned invalid meeting page JSON");
+            }
+            if (root == null || root.isNull() || root.isEmpty()) {
+                text = "";
+            } else if (root.isObject() && root.has("content")) {
+                JsonNode content = root.get("content");
+                if (!content.isTextual() && !content.isNull()) {
+                    throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                            "gBrain meeting page content must be transcript text");
+                }
+                text = content.isNull() ? "" : content.asText();
+            } else {
+                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY,
+                        "gBrain meeting page response did not include a textual content field");
+            }
+        }
+        if (text.isBlank()) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND,
+                    "The retrieved meeting page has no transcript content");
+        }
+        return text;
+    }
+
+    private <T> void validateMeetingValue(T value, HttpStatus status, String message) {
+        var violations = validator.validate(value);
+        if (!violations.isEmpty()) {
+            String details = violations.stream()
+                    .map(violation -> violation.getPropertyPath() + " " + violation.getMessage())
+                    .sorted()
+                    .collect(Collectors.joining("; "));
+            throw new ResponseStatusException(status, message + ": " + details);
+        }
+    }
+
+    private String supportedMeetingValue(String value, String transcript) {
+        return value != null && !value.isBlank() && Pattern.compile(
+                "(?<![\\p{L}\\p{N}:])" + Pattern.quote(value) + "(?![\\p{L}\\p{N}:])")
+                .matcher(transcript).find() ? value : null;
+    }
+
+    private String supportedMeetingPriority(String priority, String transcript) {
+        if (priority == null) {
+            return null;
+        }
+        return Pattern.compile("(?i)\\b(?:priority\\s*(?:is\\s+|[:=-]\\s*)?"
+                + Pattern.quote(priority) + "|" + Pattern.quote(priority) + "[- ]+priority)\\b")
+                .matcher(transcript).find() ? priority : null;
     }
 
     private McpSyncClient getClient() {
@@ -517,4 +727,5 @@ public class GbrainMcpService {
                 )
         );
     }
+
 }

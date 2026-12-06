@@ -1,15 +1,22 @@
 package edu.kennesaw.knowledgebridge_api.controller;
 
 import edu.kennesaw.knowledgebridge_api.dto.MediaIngestionResponse;
+import edu.kennesaw.knowledgebridge_api.dto.MeetingAnalysisRequest;
+import edu.kennesaw.knowledgebridge_api.dto.MeetingAnalysisResponse;
 import edu.kennesaw.knowledgebridge_api.dto.TranscriptionResponse;
+import edu.kennesaw.knowledgebridge_api.service.GbrainMcpService;
 import edu.kennesaw.knowledgebridge_api.service.MediaIngestionService;
 import edu.kennesaw.knowledgebridge_api.service.TranscriptionClient;
 import org.springframework.http.MediaType;
+import org.springframework.http.ProblemDetail;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.Arrays;
 import java.util.List;
@@ -20,13 +27,32 @@ public class MediaController {
 
     private final TranscriptionClient transcriptionClient;
     private final MediaIngestionService mediaIngestionService;
+    private final GbrainMcpService gbrainMcpService;
 
     public MediaController(
             TranscriptionClient transcriptionClient,
-            MediaIngestionService mediaIngestionService
+            MediaIngestionService mediaIngestionService,
+            GbrainMcpService gbrainMcpService
     ) {
         this.transcriptionClient = transcriptionClient;
         this.mediaIngestionService = mediaIngestionService;
+        this.gbrainMcpService = gbrainMcpService;
+    }
+
+    @PostMapping(
+            value = "/media/analyze-meeting",
+            consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE
+    )
+    public MeetingAnalysisResponse analyzeMeeting(
+            @RequestBody MeetingAnalysisRequest request
+    ) {
+        return gbrainMcpService.analyzeMeeting(request);
+    }
+
+    @ExceptionHandler(ResponseStatusException.class)
+    public ProblemDetail meetingAnalysisError(ResponseStatusException exception) {
+        return exception.getBody();
     }
 
     @PostMapping(

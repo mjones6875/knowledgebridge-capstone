@@ -208,6 +208,52 @@ export async function getPage(slug) {
   }
 }
 
+export async function searchJiraIssues(jql) {
+  const params = new URLSearchParams({ jql });
+  const response = await fetch(
+    `${API_BASE_URL}/api/jira/issues?${params.toString()}`
+  );
+  return parseResponse(response);
+}
+
+export async function naturalSearchJiraIssues(query) {
+  const response = await fetch(`${API_BASE_URL}/api/jira/natural-search`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json"
+    },
+    body: JSON.stringify({ query })
+  });
+  return parseResponse(response);
+}
+
+export async function getJiraIssue(issueKey) {
+  const response = await fetch(
+    `${API_BASE_URL}/api/jira/issues/${encodeURIComponent(issueKey)}`
+  );
+  return parseResponse(response);
+}
+
+export async function listIntegrations() {
+  const response = await fetch(`${API_BASE_URL}/api/integrations`);
+  return parseResponse(response);
+}
+
+export async function testIntegrationConnection(id) {
+  const response = await fetch(
+    `${API_BASE_URL}/api/integrations/${encodeURIComponent(id)}/test`,
+    { method: "POST" }
+  );
+  return parseResponse(response);
+}
+
+export async function getIntegrationCapabilities(id) {
+  const response = await fetch(
+    `${API_BASE_URL}/api/integrations/${encodeURIComponent(id)}/capabilities`
+  );
+  return parseResponse(response);
+}
+
 export async function deletePage(slug) {
   const response = await fetch(
     `${API_BASE_URL}/api/gbrain/pages/${encodeURIComponent(slug)}`,
@@ -224,4 +270,18 @@ export async function deletePage(slug) {
   } catch {
     return { status: "soft_deleted", slug, message: text };
   }
+}
+
+export async function analyzeMeeting({ meetingSlug, projectKey }) {
+  const response = await fetch(
+    `${API_BASE_URL}/api/gbrain/media/analyze-meeting`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ meetingSlug, projectKey })
+    }
+  );
+  return parseResponse(response);
 }
