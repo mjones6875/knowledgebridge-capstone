@@ -16,6 +16,10 @@ This is a proof-of-concept application, not a production enterprise system.
 
 **Project website:** https://knowledgebridge-ksu.github.io
 
+> **Final release:** the finished v1.0 product lives at
+> [Raghava92/KnowledgeBridge](https://github.com/Raghava92/KnowledgeBridge). This repository holds the
+> team's full development history: commits, pull requests, issues, and CI runs.
+
 New to the project? Start with [ONBOARDING.md](ONBOARDING.md). For how the code works, with
 diagrams, see [docs/architecture](docs/architecture/README.md).
 
